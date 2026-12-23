@@ -1,0 +1,196 @@
+/* Services carousel: a tall scroll track with a pinned stage. Each layer has a
+   data-state (past | active | future) relative to the current stop, and these
+   transitions turn a change of stop into the crossfade, in either direction. */
+#services {
+  --services-ease: cubic-bezier(0.22, 0.7, 0.22, 1);
+  /* Incoming text waits for the background to start changing */
+  --services-text-delay: 180ms;
+}
+
+/* The pinned stage (100svh) plus a full screen of scrolling for each of the
+   four stops. Shorter makes the slides change too quickly. */
+.services-track {
+  height: 500svh;
+}
+
+/* Artwork: landscape renders, portrait ones on phones */
+[data-art] {
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+[data-art='web-design'] {
+  background-image: url('/services/web-design.webp');
+}
+[data-art='development'] {
+  background-image: url('/services/development.webp');
+}
+[data-art='support'] {
+  background-image: url('/services/support.webp');
+}
+[data-art='all-services'] {
+  background-image: url('/services/all-services.webp');
+}
+@media (max-width: 767px) {
+  [data-art='all-services'] {
+    background-image: url('/services/all-services-mobile.webp');
+  }
+  [data-art='web-design'] {
+    background-image: url('/services/web-design-portrait.webp');
+  }
+  [data-art='development'] {
+    background-image: url('/services/development-portrait.webp');
+  }
+  [data-art='support'] {
+    background-image: url('/services/support-portrait.webp');
+  }
+}
+
+/* Backgrounds: the outgoing one fades; the incoming one descends from above,
+   settling from 1.15 to full size */
+.services-layer {
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity 550ms var(--services-ease),
+    transform 1000ms var(--services-ease);
+}
+.services-layer[data-state='future'] {
+  opacity: 0;
+  transform: translateY(-6%) scale(1.15);
+}
+.services-layer[data-state='past'] {
+  opacity: 0;
+}
+/* The overview's waves only zoom in gently, keeping both in frame */
+.services-layer[data-art='all-services'][data-state='future'] {
+  transform: scale(1.06);
+}
+
+/* Soft light behind the copy, so it stays readable over any artwork */
+.services-veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 45% 40% at center,
+    color-mix(in srgb, var(--color-cream) 70%, transparent),
+    transparent
+  );
+}
+
+/* Text: leaves at once, arrives after a short delay. Slide text moves 20px. */
+.services-fade,
+.services-rise {
+  transition:
+    opacity 550ms var(--services-ease),
+    transform 550ms var(--services-ease);
+}
+.services-fade[data-state='active'] {
+  transition-delay: var(--services-text-delay);
+}
+.services-fade[data-state='future'] {
+  opacity: 0;
+  transform: translateY(20px);
+}
+.services-fade[data-state='past'] {
+  opacity: 0;
+  transform: translateY(-20px);
+}
+
+/* Overview: its heading, then each row, rise 14px into place one after
+   another (--order, set on each row) */
+.services-rise {
+  transition-delay: calc(var(--services-text-delay) + var(--order, 0) * 70ms);
+}
+.services-overview:not([data-state='active']) .services-rise {
+  opacity: 0;
+  transform: translateY(14px);
+  transition-delay: 0s;
+}
+
+.services-spin {
+  transition: transform 1000ms var(--services-ease);
+}
+
+/* Mouse wheel in the scroll cue */
+.services-wheel {
+  animation: services-wheel 1.6s var(--services-ease) infinite;
+}
+@keyframes services-wheel {
+  70%,
+  100% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+
+/* Nav: a thin line over each item; the active one fills with olive as its
+   stop is scrolled through (--stop-progress is set from Services.tsx) */
+.services-line {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--color-ink) 15%, transparent);
+}
+.services-line::after {
+  position: absolute;
+  inset: -0.5px 0;
+  background: var(--color-olive);
+  content: '';
+  transform: scaleX(0);
+  transform-origin: left;
+}
+[aria-current='true'] > .services-line::after {
+  transform: scaleX(calc(0.1 + 0.9 * var(--stop-progress, 0)));
+}
+
+#services :is(a, button):focus-visible {
+  outline: 2px solid var(--color-olive);
+  outline-offset: 4px;
+}
+
+/* Details modal */
+.services-crop {
+  background-position: right top;
+  background-size: 240%;
+}
+.services-modal[open] {
+  animation: services-modal-in 450ms var(--services-ease);
+}
+/* Ink written out: older browsers don't pass CSS variables to ::backdrop */
+.services-modal::backdrop {
+  background: rgb(13 13 13 / 30%);
+  backdrop-filter: blur(6px);
+  animation: services-backdrop-in 300ms ease;
+}
+@keyframes services-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+@keyframes services-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+/* The page stays put behind an open modal, so closing it returns to the same slide */
+html:has(.services-modal[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .services-layer,
+  .services-fade,
+  .services-rise,
+  .services-spin {
+    transition: none;
+  }
+  .services-wheel,
+  .services-modal[open],
+  .services-modal::backdrop {
+    animation: none;
+  }
+}

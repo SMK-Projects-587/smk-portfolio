@@ -11,6 +11,10 @@ const DEG_PER_PX = 0.15;
 // How quickly the drawn angle catches up to the target each frame (0–1)
 const EASE = 0.12;
 
+// Shared shape of the two call-to-action buttons
+const ctaClass =
+  'flex h-11 items-center justify-center rounded-full px-6 text-sm font-medium whitespace-nowrap md:h-12';
+
 export function Hero() {
   const illustrationRef = useRef<HTMLDivElement>(null);
   const cueDotRef = useRef<HTMLSpanElement>(null);
@@ -27,7 +31,7 @@ export function Hero() {
     // The angle follows the scroll position itself, so the top of the page
     // always shows the default pose (even after a reload mid-page). It stops
     // changing once the illustration has scrolled out of view, so long jumps
-    // (nav links, back to top) don't spin it round several times.
+    // (nav links, the logo) don't spin it round several times.
     let maxAngle = 1; // angle at the point the illustration leaves the view
     const angleForScroll = () => {
       const outOfView = box.getBoundingClientRect().bottom + window.scrollY;
@@ -86,7 +90,7 @@ export function Hero() {
           businesses<span className="text-olive">.</span>
         </h1>
 
-        <p className="text-ink/75 mt-3 max-w-sm text-sm leading-[1.5] md:mt-6 md:max-w-md md:text-base">
+        <p className="text-ink/75 mt-3 max-w-sm text-sm leading-normal md:mt-6 md:max-w-md md:text-base">
           We&apos;re SMK — a team of 3 friends who design, develop and support
           modern websites for businesses, with a focus on long-term growth.
         </p>
@@ -132,15 +136,15 @@ export function Hero() {
       <div className="flex flex-col gap-2.5 md:col-start-1 md:row-start-2 md:mt-10 md:flex-row md:self-start">
         <a
           href="#work"
-          className="bg-ink text-cream flex h-11 items-center justify-center rounded-full px-6 text-sm font-medium whitespace-nowrap transition-opacity hover:opacity-80 md:h-12"
+          className={`${ctaClass} bg-ink text-cream transition-opacity hover:opacity-80`}
         >
           Explore our work
         </a>
         <a
           href="#contact"
-          className="border-ink hover:bg-ink/5 flex h-11 items-center justify-center rounded-full border px-6 text-sm font-medium whitespace-nowrap transition-colors md:h-12"
+          className={`${ctaClass} border-ink hover:bg-ink/5 border transition-colors`}
         >
-          Start a conversation
+          Book a Call
         </a>
       </div>
     </section>

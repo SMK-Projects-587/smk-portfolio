@@ -8,6 +8,8 @@ const CORE = { cx: 285, cy: 305, r: 168 };
 const GLASS = { cx: 167, cy: 355, r: 104 };
 const CHROME = { cx: 450, cy: 182, r: 31 };
 const MARBLE = { cx: 390, cy: 507, r: 45 };
+// Keyed by the name in each clip path's id (o-clip-<name>)
+const SPHERES = { core: CORE, glass: GLASS, chrome: CHROME, marble: MARBLE };
 
 // Orbit rings: placement and radii
 const RING_WIDE = {
@@ -21,6 +23,14 @@ const RING_TALL = {
   ry: 257,
 };
 
+// Polished ring tube, bottom layer first: darker edges, banded reflections,
+// a bright specular line. [gradient id suffix, stroke width]
+const RING_LAYERS = [
+  ['edge', 4.4],
+  ['body', 3.4],
+  ['shine', 1],
+] as const;
+
 // One half of a chrome ring. Rings are drawn in two halves so they can pass
 // behind some spheres and in front of others.
 function Ring({
@@ -32,28 +42,70 @@ function Ring({
 }) {
   return (
     <g transform={ring.transform} fill="none" clipPath={`url(#o-${half})`}>
-      {/* polished tube: darker edges, banded reflections, a bright specular line */}
-      <ellipse
-        rx={ring.rx}
-        ry={ring.ry}
-        stroke="url(#o-ring-edge)"
-        strokeWidth="4.4"
-      />
-      <ellipse
-        rx={ring.rx}
-        ry={ring.ry}
-        stroke="url(#o-ring-body)"
-        strokeWidth="3.4"
-      />
-      <ellipse
-        rx={ring.rx}
-        ry={ring.ry}
-        stroke="url(#o-ring-shine)"
-        strokeWidth="1"
-      />
+      {RING_LAYERS.map(([layer, width]) => (
+        <ellipse
+          key={layer}
+          rx={ring.rx}
+          ry={ring.ry}
+          stroke={`url(#o-ring-${layer})`}
+          strokeWidth={width}
+        />
+      ))}
     </g>
   );
 }
+
+// Moves a turbulence's red channel into alpha (and clears its colour)
+const RED_TO_ALPHA = '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0';
+
+// Filter steps for one layer of thin marble veins: turbulence, kept only where
+// `table` lets its lowest values through, painted `color`. The layer's output
+// is named `id`; its intermediate results are prefixed with it.
+function Veins({
+  id,
+  frequency,
+  octaves,
+  seed,
+  table,
+  color,
+}: {
+  id: string;
+  frequency: string;
+  octaves: number;
+  seed: number;
+  table: string;
+  color: string;
+}) {
+  return (
+    <>
+      <feTurbulence
+        type="turbulence"
+        baseFrequency={frequency}
+        numOctaves={octaves}
+        seed={seed}
+        result={`${id}-noise`}
+      />
+      <feColorMatrix
+        in={`${id}-noise`}
+        type="matrix"
+        values={RED_TO_ALPHA}
+        result={`${id}-alpha`}
+      />
+      <feComponentTransfer in={`${id}-alpha`} result={`${id}-mask`}>
+        <feFuncA type="table" tableValues={table} />
+      </feComponentTransfer>
+      <feFlood floodColor={color} />
+      <feComposite in2={`${id}-mask`} operator="in" result={id} />
+    </>
+  );
+}
+
+// Blur strengths shared by the highlights and shadows: [size, stdDeviation]
+const BLURS = [
+  ['lg', 6],
+  ['md', 2.5],
+  ['sm', 0.8],
+] as const;
 
 // Soft ground shadow, kept separate so it stays still while the
 // illustration rotates. Same canvas, so it lines up when both fill one box.
@@ -186,27 +238,15 @@ export default function OrbitIllustration({
             <feFuncA type="linear" slope="0.5" />
           </feComponentTransfer>
           <feGaussianBlur in="v1" stdDeviation="0.4" result="v1b" />
-          <feTurbulence
-            type="turbulence"
-            baseFrequency="0.022 0.012"
-            numOctaves="4"
-            seed="29"
-            result="t2"
+          {/* fine secondary veins */}
+          <Veins
+            id="v2"
+            frequency="0.022 0.012"
+            octaves={4}
+            seed={29}
+            table="0.55 0.08 0 0 0 0 0 0 0 0 0 0 0 0"
+            color="#A69686"
           />
-          <feColorMatrix
-            in="t2"
-            type="matrix"
-            values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0"
-            result="a2"
-          />
-          <feComponentTransfer in="a2" result="m2">
-            <feFuncA
-              type="table"
-              tableValues="0.55 0.08 0 0 0 0 0 0 0 0 0 0 0 0"
-            />
-          </feComponentTransfer>
-          <feFlood floodColor="#A69686" />
-          <feComposite in2="m2" operator="in" result="v2" />
           <feMerge>
             <feMergeNode in="clouds" />
             <feMergeNode in="haloSoft" />
@@ -269,42 +309,22 @@ export default function OrbitIllustration({
           height="100%"
           colorInterpolationFilters="sRGB"
         >
-          <feTurbulence
-            type="turbulence"
-            baseFrequency="0.016 0.032"
-            numOctaves="5"
-            seed="11"
-            result="t"
+          <Veins
+            id="v1"
+            frequency="0.016 0.032"
+            octaves={5}
+            seed={11}
+            table="1 0.6 0.1 0 0 0 0 0 0 0"
+            color="#6B5A4B"
           />
-          <feColorMatrix
-            in="t"
-            type="matrix"
-            values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0"
-            result="ta"
+          <Veins
+            id="v2"
+            frequency="0.05 0.03"
+            octaves={4}
+            seed={4}
+            table="0.7 0.1 0 0 0 0 0 0 0 0 0 0"
+            color="#9C9085"
           />
-          <feComponentTransfer in="ta" result="m1">
-            <feFuncA type="table" tableValues="1 0.6 0.1 0 0 0 0 0 0 0" />
-          </feComponentTransfer>
-          <feFlood floodColor="#6B5A4B" />
-          <feComposite in2="m1" operator="in" result="v1" />
-          <feTurbulence
-            type="turbulence"
-            baseFrequency="0.05 0.03"
-            numOctaves="4"
-            seed="4"
-            result="t2"
-          />
-          <feColorMatrix
-            in="t2"
-            type="matrix"
-            values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0"
-            result="tb"
-          />
-          <feComponentTransfer in="tb" result="m2">
-            <feFuncA type="table" tableValues="0.7 0.1 0 0 0 0 0 0 0 0 0 0" />
-          </feComponentTransfer>
-          <feFlood floodColor="#9C9085" />
-          <feComposite in2="m2" operator="in" result="v2" />
           <feGaussianBlur in="v1" stdDeviation="0.6" result="v1b" />
           <feMerge>
             <feMergeNode in="v2" />
@@ -340,28 +360,25 @@ export default function OrbitIllustration({
           <stop offset="1" stopColor="#FFFFFF" stopOpacity="0.4" />
         </linearGradient>
 
-        <filter id="o-blur-lg" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="6" />
-        </filter>
-        <filter id="o-blur-md" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="2.5" />
-        </filter>
-        <filter id="o-blur-sm" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="0.8" />
-        </filter>
+        {BLURS.map(([size, deviation]) => (
+          <filter
+            key={size}
+            id={`o-blur-${size}`}
+            x="-50%"
+            y="-50%"
+            width="200%"
+            height="200%"
+          >
+            <feGaussianBlur stdDeviation={deviation} />
+          </filter>
+        ))}
 
-        <clipPath id="o-clip-core">
-          <circle {...CORE} />
-        </clipPath>
-        <clipPath id="o-clip-glass">
-          <circle {...GLASS} />
-        </clipPath>
-        <clipPath id="o-clip-marble">
-          <circle {...MARBLE} />
-        </clipPath>
-        <clipPath id="o-clip-chrome">
-          <circle {...CHROME} />
-        </clipPath>
+        {/* Each sphere clips its own highlights and shading */}
+        {Object.entries(SPHERES).map(([name, sphere]) => (
+          <clipPath key={name} id={`o-clip-${name}`}>
+            <circle {...sphere} />
+          </clipPath>
+        ))}
         <clipPath id="o-front">
           <rect x="-400" y="0" width="800" height="400" />
         </clipPath>
