@@ -18,7 +18,7 @@ For every change: make it correct, simple and small. Follow the patterns already
 
 - Next.js 16 (App Router, Turbopack), React 19, TypeScript `strict`, Tailwind CSS 4.
 - Static export (`output: 'export'` in `next.config.ts`): `pnpm build` writes plain files to `out/`, and nothing runs on a server afterwards. So:
-  - Data fetched in a server component (e.g. the projects JSON in `Projects.tsx`) is read once, at build time. A change to that data shows only after the next build.
+  - Data fetched in a server component (e.g. the projects JSON in `Projects.tsx`) is read once, at build time. A change to that data shows only after the next build. Next keeps fetched data in `.next/cache/fetch-cache` and would reuse it in later builds, so `pnpm build` deletes that folder first; `cache: 'no-store'` is not an option, because it breaks the static export.
   - Images are served as-is (`images.unoptimized`): don't add `unoptimized` or `sizes` to `next/image`; they have no effect.
   - No route handlers, server actions or cookies. The contact form needs an external form service to send anything.
 

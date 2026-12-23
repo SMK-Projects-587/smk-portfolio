@@ -6,7 +6,8 @@ import { services } from '@/constants/services';
 
 const EMAIL = 'smkprojects587@gmail.com';
 
-// Desktop-only link column, separated from its neighbour by a thin rule
+// Desktop-only link column, separated from its neighbour by a thin rule that
+// runs down to the copyright divider (the column holds the gap above it)
 function FooterColumn({
   title,
   children,
@@ -15,7 +16,7 @@ function FooterColumn({
   children: ReactNode;
 }) {
   return (
-    <div className="border-ink/15 hidden border-l pl-8 lg:block">
+    <div className="border-ink/15 hidden self-stretch border-l pb-8 pl-8 lg:block">
       <h2 className="text-sm font-semibold">{title}</h2>
       <ul className="text-ink/70 mt-3 space-y-1 text-sm">{children}</ul>
     </div>
@@ -89,7 +90,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="border-ink/15 text-ink/60 mt-8 border-t pt-6 text-sm lg:flex lg:justify-between lg:gap-8">
+        <div className="border-ink/15 text-ink/60 mt-8 border-t pt-6 text-sm lg:mt-0 lg:flex lg:justify-between lg:gap-8">
           <p>© {new Date().getFullYear()} SMK. All rights reserved.</p>
           <p className="mt-1 lg:mt-0">
             Built with care. Supported beyond launch.
