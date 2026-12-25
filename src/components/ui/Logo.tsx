@@ -1,3 +1,5 @@
+import { ASTERISK_PATH } from './Asterisk';
+
 export default function Logo({ className }: { className?: string }) {
   return (
     <svg viewBox="6 8 125 34" className={className} role="img" aria-label="SMK">
@@ -9,7 +11,8 @@ export default function Logo({ className }: { className?: string }) {
       <path
         className="stroke-olive fill-none"
         strokeWidth="1.4"
-        d="M114.2 9.8V41.6M98.3 25.7H130.1M103.88 15.38L124.52 36.02M124.52 15.38L103.88 36.02"
+        transform="translate(114.2 25.7)"
+        d={ASTERISK_PATH}
       />
     </svg>
   );

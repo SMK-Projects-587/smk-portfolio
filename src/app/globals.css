@@ -10,6 +10,8 @@ html {
   --color-cream: #f8f5ec;
   --color-ink: #0d0d0d;
   --color-olive: #6b7a40;
+  --color-olive-dark: #4e5c31;
+  --color-olive-deep: #526218;
   --text-hero: clamp(2.5rem, 4vw + 1.5rem, 4.5rem);
   --text-2xs: 0.5rem;
 }

@@ -2,9 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Logo from '@/components/ui/Logo';
-
-// Nav items shared by the desktop inline nav and the mobile menu
-const links = ['Work', 'Services', 'Contact'];
+import { navLinks } from '@/constants/navLinks';
 
 export function Navbar() {
   // Whether the mobile menu is open (desktop nav doesn't use this)
@@ -32,7 +30,7 @@ export function Navbar() {
 
       {/* Desktop inline nav links, hidden on mobile */}
       <nav className="hidden items-center gap-8 md:flex">
-        {links.map((label) => (
+        {navLinks.map((label) => (
           <a
             key={label}
             href={`#${label.toLowerCase()}`}
@@ -48,7 +46,7 @@ export function Navbar() {
         href="#contact"
         className="bg-ink text-cream hidden rounded-full px-6 py-3 text-sm transition-opacity hover:opacity-80 md:inline-block"
       >
-        Start a project
+        Book a Call
       </a>
 
       {/* Mobile menu toggle, hidden on desktop */}
@@ -74,7 +72,7 @@ export function Navbar() {
       {open && (
         <nav className="bg-cream fixed inset-0 -z-10 px-6 pt-24 md:hidden">
           <ul>
-            {links.map((label) => (
+            {navLinks.map((label) => (
               <li key={label} className="border-ink/10 border-b">
                 <a
                   href={`#${label.toLowerCase()}`}
