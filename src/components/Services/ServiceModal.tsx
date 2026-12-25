@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import Asterisk from '@/components/ui/Asterisk';
 import LineIcon from '@/components/ui/LineIcon';
 
 export type ServiceDetails = {
@@ -11,15 +12,15 @@ export type ServiceDetails = {
   art: string;
 };
 
-// Black pill button, shared by the carousel and this modal
-export const pillClass =
-  'bg-ink text-cream inline-flex h-11 items-center justify-center gap-2 rounded-full px-6 text-sm font-medium whitespace-nowrap transition-opacity hover:opacity-80 md:h-12';
-
 export function ServiceModal({
   service,
+  open,
   onClose,
 }: {
+  // The last service opened. It stays set after closing, so the content is
+  // still there while the dialog fades out.
   service: ServiceDetails | null;
+  open: boolean;
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -29,8 +30,8 @@ export function ServiceModal({
   // Escape and returns focus to the button that opened it.
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (service && dialog && !dialog.open) dialog.showModal();
-  }, [service]);
+    if (open && dialog && !dialog.open) dialog.showModal();
+  }, [open]);
 
   return (
     <dialog
@@ -39,56 +40,74 @@ export function ServiceModal({
       onClose={onClose}
       // A click on the backdrop lands on the dialog itself, not on its card
       onClick={(e) => e.target === e.currentTarget && close()}
-      className="services-modal bg-cream text-ink m-auto max-h-[calc(100svh-2rem)] w-[min(100%-2rem,48rem)] overflow-hidden rounded-3xl shadow-2xl"
+      className="services-modal bg-cream text-ink shadow-ink/25 m-auto max-h-[90dvh] w-[min(100%-2rem,62.5rem)] overflow-hidden rounded-[2rem] shadow-2xl"
     >
       {service && (
-        <div className="relative grid max-h-[inherit] overflow-y-auto md:grid-cols-[2fr_3fr]">
+        <>
+          {/* Outside the scrolling area, so it stays in reach on short screens.
+              Opaque on phones, where it sits over the artwork. */}
           <button
             type="button"
-            aria-label="Close"
+            aria-label="Close dialog"
             onClick={close}
-            className="bg-cream/80 hover:bg-cream absolute top-3 right-3 z-10 flex size-10 cursor-pointer items-center justify-center rounded-full backdrop-blur-sm transition-colors"
+            className="bg-cream md:bg-olive/15 hover:bg-olive-deep hover:text-cream absolute top-6 right-6 z-10 flex size-11 cursor-pointer items-center justify-center rounded-full transition duration-200 ease-out hover:shadow-md motion-safe:hover:scale-105 motion-safe:active:scale-95"
           >
-            <LineIcon>
+            <LineIcon className="size-[1.125rem]">
               <path d="M6 6l12 12M18 6L6 18" />
             </LineIcon>
           </button>
 
-          {/* The slide's artwork, cropped to its upper-right sculpture */}
-          <div
-            aria-hidden
-            data-art={service.art}
-            className="services-crop h-40 md:h-auto md:min-h-80"
-          />
+          {/* Phones: artwork banner above the text, the whole card scrolls.
+              Desktop: artwork fills the left 40%, only the text side scrolls. */}
+          <div className="grid max-h-[inherit] overflow-y-auto md:grid-cols-[2fr_3fr] md:overflow-hidden">
+            <div
+              aria-hidden
+              data-art={service.art}
+              className="services-crop h-44 md:h-auto"
+            />
 
-          <div className="p-6 md:p-8">
-            <h2
-              id="service-modal-title"
-              className="text-3xl leading-none font-bold tracking-tight md:text-4xl"
-            >
-              {service.title}
-              <span className="text-olive">.</span>
-            </h2>
-            <p className="text-ink/70 mt-4 text-sm leading-relaxed md:text-base">
-              {service.details}
-            </p>
+            <div className="p-6 md:max-h-[inherit] md:overflow-y-auto md:p-10">
+              <p className="text-ink/70 flex items-center gap-2 text-[0.8125rem] font-medium tracking-[0.2em]">
+                <Asterisk className="size-3.5" />
+                SMK SERVICES
+              </p>
+              <h2
+                id="service-modal-title"
+                className="mt-4 text-[2.125rem] leading-none font-bold tracking-[-0.04em] md:text-[clamp(2.5rem,4vw,3.375rem)]"
+              >
+                {service.title}
+                <span className="text-olive">.</span>
+              </h2>
+              <p className="text-ink/80 mt-5 text-base leading-[1.6] md:text-[1.1875rem]">
+                {service.details}
+              </p>
 
-            <ul className="border-ink/15 divide-ink/15 mt-6 divide-y border-y text-sm">
-              {service.deliverables.map((item) => (
-                <li key={item} className="flex items-center gap-3 py-3">
-                  <LineIcon className="text-olive size-4">
-                    <path d="M5 12l5 5 9-10" />
-                  </LineIcon>
-                  {item}
-                </li>
-              ))}
-            </ul>
+              <ul className="divide-ink/10 mt-6 divide-y">
+                {service.deliverables.map((item) => (
+                  <li
+                    key={item}
+                    className="flex items-center gap-3 py-4 text-base font-medium md:text-[1.0625rem]"
+                  >
+                    <span className="bg-olive/15 text-olive-dark flex size-6 shrink-0 items-center justify-center rounded-full">
+                      <LineIcon className="size-3.5">
+                        <path d="M5 12l5 5 9-10" />
+                      </LineIcon>
+                    </span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
 
-            <a href="#contact" onClick={close} className={`${pillClass} mt-6`}>
-              Book a Call
-            </a>
+              <a
+                href="#contact"
+                onClick={close}
+                className="bg-ink text-cream hover:bg-olive-deep mt-8 inline-flex h-14 w-full items-center justify-center rounded-full px-7 text-[0.9375rem] font-medium whitespace-nowrap transition duration-200 ease-out motion-safe:hover:-translate-y-0.5 md:w-auto"
+              >
+                Book a Call
+              </a>
+            </div>
           </div>
-        </div>
+        </>
       )}
     </dialog>
   );

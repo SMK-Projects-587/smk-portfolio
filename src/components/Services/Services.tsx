@@ -10,7 +10,7 @@ import {
 } from 'react';
 import Asterisk from '@/components/ui/Asterisk';
 import LineIcon from '@/components/ui/LineIcon';
-import { pillClass, type ServiceDetails, ServiceModal } from './ServiceModal';
+import { type ServiceDetails, ServiceModal } from './ServiceModal';
 import './Services.css';
 
 // A service with its own carousel slide, where the summary is shown
@@ -113,6 +113,9 @@ const navItems: { label: string; icon: ReactNode }[] = [
   },
 ];
 
+// Black pill button
+const pillClass =
+  'bg-ink text-cream inline-flex h-11 items-center justify-center gap-2 rounded-full px-6 text-sm font-medium whitespace-nowrap transition-opacity hover:opacity-80 md:h-12';
 // Small, widely spaced uppercase label
 const labelClass = 'text-ink/70 text-[0.6875rem] tracking-[0.28em]';
 // Large bold heading shared by the slides and the overview (each sets its tracking)
@@ -125,7 +128,14 @@ const stateOf = (stop: number, current: number) =>
 
 export function Services() {
   const [current, setCurrent] = useState(0);
-  const [openService, setOpenService] = useState<ServiceDetails | null>(null);
+  // The service shown in the details modal stays set after it closes, so the
+  // modal keeps its content while it fades out
+  const [shownService, setShownService] = useState<ServiceDetails | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const openDetails = (service: ServiceDetails) => {
+    setShownService(service);
+    setModalOpen(true);
+  };
   const trackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
@@ -236,7 +246,7 @@ export function Services() {
               <button
                 type="button"
                 onClick={() =>
-                  setOpenService(slides[Math.min(current, OVERVIEW - 1)])
+                  openDetails(slides[Math.min(current, OVERVIEW - 1)])
                 }
                 className={`${pillClass} mt-8 cursor-pointer`}
               >
@@ -279,7 +289,7 @@ export function Services() {
                   >
                     <button
                       type="button"
-                      onClick={() => setOpenService(service)}
+                      onClick={() => openDetails(service)}
                       className="group flex min-h-12 w-full cursor-pointer items-center gap-2.5 py-2.5 text-left md:gap-5 md:py-5"
                     >
                       <Image
@@ -337,8 +347,9 @@ export function Services() {
       </div>
 
       <ServiceModal
-        service={openService}
-        onClose={() => setOpenService(null)}
+        service={shownService}
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
       />
     </section>
   );

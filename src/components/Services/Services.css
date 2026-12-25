@@ -13,36 +13,30 @@
   height: 500svh;
 }
 
-/* Artwork: landscape renders, portrait ones on phones */
-[data-art] {
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: cover;
-}
+/* Artwork: a wide and a tall render of each. The carousel shows the wide one,
+   and the tall one on phones. */
 [data-art='web-design'] {
-  background-image: url('/services/web-design.webp');
+  --art-wide: url('/services/web-design.webp');
+  --art-tall: url('/services/web-design-portrait.webp');
 }
 [data-art='development'] {
-  background-image: url('/services/development.webp');
+  --art-wide: url('/services/development.webp');
+  --art-tall: url('/services/development-portrait.webp');
 }
 [data-art='support'] {
-  background-image: url('/services/support.webp');
+  --art-wide: url('/services/support.webp');
+  --art-tall: url('/services/support-portrait.webp');
 }
 [data-art='all-services'] {
-  background-image: url('/services/all-services.webp');
+  --art-wide: url('/services/all-services.webp');
+  --art-tall: url('/services/all-services-mobile.webp');
+}
+[data-art] {
+  background: var(--art-wide) center / cover no-repeat;
 }
 @media (max-width: 767px) {
-  [data-art='all-services'] {
-    background-image: url('/services/all-services-mobile.webp');
-  }
-  [data-art='web-design'] {
-    background-image: url('/services/web-design-portrait.webp');
-  }
-  [data-art='development'] {
-    background-image: url('/services/development-portrait.webp');
-  }
-  [data-art='support'] {
-    background-image: url('/services/support-portrait.webp');
+  [data-art] {
+    background-image: var(--art-tall);
   }
 }
 
@@ -151,29 +145,54 @@
   outline-offset: 4px;
 }
 
-/* Details modal */
+/* Details modal. Its artwork is the other way round from the carousel: the
+   tall render fills the column beside the text, the wide one is the phone
+   banner. */
 .services-crop {
-  background-position: right top;
-  background-size: 240%;
+  background-image: var(--art-wide);
 }
-.services-modal[open] {
-  animation: services-modal-in 450ms var(--services-ease);
+@media (min-width: 768px) {
+  .services-crop {
+    background-image: var(--art-tall);
+  }
 }
-/* Ink written out: older browsers don't pass CSS variables to ::backdrop */
+
+/* Opens over 320ms, closes over 200ms. @starting-style gives the opening its
+   first frame; overlay and display stay discrete, so the dialog and its
+   backdrop remain visible until the closing transition ends. Ink is written
+   out because older browsers don't pass CSS variables to ::backdrop. */
+.services-modal,
+.services-modal::backdrop {
+  transition:
+    opacity 200ms ease-in,
+    transform 200ms ease-in,
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+.services-modal {
+  --services-modal-out: translateY(16px) scale(0.96);
+  opacity: 0;
+  transform: var(--services-modal-out);
+}
 .services-modal::backdrop {
   background: rgb(13 13 13 / 30%);
   backdrop-filter: blur(6px);
-  animation: services-backdrop-in 300ms ease;
+  opacity: 0;
 }
-@keyframes services-modal-in {
-  from {
+.services-modal[open],
+.services-modal[open]::backdrop {
+  opacity: 1;
+  transform: none;
+  transition-duration: 320ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@starting-style {
+  .services-modal[open],
+  .services-modal[open]::backdrop {
     opacity: 0;
-    transform: translateY(16px) scale(0.98);
   }
-}
-@keyframes services-backdrop-in {
-  from {
-    opacity: 0;
+  .services-modal[open] {
+    transform: var(--services-modal-out);
   }
 }
 /* The page stays put behind an open modal, so closing it returns to the same slide */
@@ -185,12 +204,12 @@ html:has(.services-modal[open]) {
   .services-layer,
   .services-fade,
   .services-rise,
-  .services-spin {
+  .services-spin,
+  .services-modal,
+  .services-modal::backdrop {
     transition: none;
   }
-  .services-wheel,
-  .services-modal[open],
-  .services-modal::backdrop {
+  .services-wheel {
     animation: none;
   }
 }
